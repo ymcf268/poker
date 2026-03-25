@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Texas Hold'em - Golden Nugget Style</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Roboto Mono', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .poker-room {
+            width: 100%;
+            min-height: 100vh;
+            background: radial-gradient(ellipse at center, #1a3a2f 0%, #0d2820 70%, #051410 100%);
+            position: relative;
+            padding: 20px;
+        }
+
+        .felt {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(0,0,0,0.05) 35px, rgba(0,0,0,0.05) 70px);
+            pointer-events: none;
+        }
+
+        .header {
+            text-align: center;
+            padding: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 2em;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .info-box {
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #ffd700;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .info-box span { color: #ffd700; font-weight: bold; }
+
+        .table-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            position: relative;
+            height: 600px;
+        }
+
+        .poker-table {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse, #2d5a3d 0%, #1a3a2a 60%, #0d2a1d 100%);
+            border-radius: 50%;
+            border: 15px solid #3d2817;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 0 100px rgba(0,0,0,0.5);
+            position: relative;
+            box-shadow: 0 0 0 10px #2a1f15, 0 20px 50px rgba(0,0,0,0.8);
+        }
+
+        .community-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .pot-display {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-size: 1.3em;
+            color: #ffd700;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .community-cards {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .player-seat {
+            position: absolute;
+            width: 140px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .player-seat.active { filter: drop-shadow(0 0 20px rgba(255,215,0,0.8)); }
+        .player-seat.folded { opacity: 0.4; }
+        .player-seat.all-in .player-cards { box-shadow: 0 0 20px #ff4444; }
+
+        /* Position players around oval table */
+        .seat-0 { bottom: -20px; left: 50%; transform: translateX(-50%); } /* Human */
+        .seat-1 { bottom: 80px; left: 5%; }
+        .seat-2 { top: 30%; left: -30px; }
+        .seat-3 { top: -20px; left: 50%; transform: translateX(-50%); }
+        .seat-4 { top: 30%; right: -30px; }
+        .seat-5 { bottom: 80px; right: 5%; }
+
+        .player-box {
+            background: rgba(0,0,0,0.85);
+            border: 2px solid #555;
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .player-seat.active .player-box {
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.4);
+        }
+
+        .player-name {
+            font-weight: bold;
+            color: #ffd700;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .player-chips {
+            color: #00ff00;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+
+        .player-bet {
+            color: #fff;
+            font-size: 0.8em;
+            background: rgba(255,0,0,0.3);
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-top: 5px;
+            min-height: 20px;
+        }
+
+        .dealer-button {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #fff;
+            color: #000;
+            border-radius: 50%;
+            font-size: 0.7em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffd700;
+        }
+
+        .cards-small {
+            display: flex;
+            justify-content: center;
+            gap: 3px;
+            margin-top: 5px;
+            height: 50px;
+        }
+
+        .card-small {
+            width: 35px;
+            height: 48px;
+            background: #fff;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2px;
+            font-size: 0.7em;
+            font-weight: bold;
+            color: #000;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .card-small.red { color: #d32f2f; }
+        .card-small.hidden { 
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            border: 1px solid #fff;
+        }
+        .card-small.hidden::after {
+            content: "🂠";
+            color: rgba(255,255,255,0.3);
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .card {
+            width: 60px;
+            height: 84px;
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5px;
+            font-weight: bold;
+            color: #000;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            animation: deal 0.4s ease-out;
+        }
+
+        @keyframes deal {
+            from { transform: translateY(-100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .card.red { color: #d32f2f; }
+        .card-corner { font-size: 0.9em; line-height: 1; }
+        .card-center { 
+            position: absolute; 
+            top: 50%; left: 50%; 
+            transform: translate(-50%, -50%); 
+            font-size: 1.8em; 
+        }
+
+        .action-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.95);
+            border-top: 3px solid #ffd700;
+            padding: 20px;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            transform: translateY(100%);
+            transition: transform 0.3s;
+        }
+
+        .action-bar.visible { transform: translateY(0); }
+
+        .action-btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-family: 'Cinzel', serif;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .btn-fold { background: #f44336; color: white; }
+        .btn-check { background: #2196f3; color: white; }
+        .btn-call { background: #4caf50; color: white; }
+        .btn-raise { background: #ff9800; color: white; }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .raise-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .raise-slider {
+            width: 150px;
+        }
+
+        .hand-strength {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #ffd700;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.1em;
+            color: #ffd700;
+            max-width: 200px;
+        }
+
+        .log {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            width: 250px;
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.9);
+            border: 1px solid #555;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 0.85em;
+        }
+
+        .log-entry { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #333; }
+        .log-entry:last-child { border-bottom: none; }
+
+        .start-btn {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 60px;
+            font-size: 1.5em;
+            background: linear-gradient(145deg, #ffd700, #ff8c00);
+            color: #000;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-weight: bold;
+            z-index: 200;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        @media (max-width: 768px) {
+            .table-container { height: 400px; }
+            .player-seat { width: 100px; }
+            .card { width: 45px; height: 63px; font-size: 0.8em; }
+            .action-btn { padding: 10px 25px; font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="poker-room">
+        <div class="felt"></div>
+        
+        <div class="header">
+            <h1>♠ Texas Hold'em ♥</h1>
+            <div class="game-info">
+                <div class="info-box">Blinds: <span>$10/$20</span></div>
+                <div class="info-box">Your Stack: <span id="your-stack">$1000</span></div>
+                <div class="info-box">Hand: <span id="hand-num">#1</span></div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="poker-table">
+                <!-- Community Cards -->
+                <div class="community-area">
+                    <div class="pot-display">Pot: $<span id="pot-size">0</span></div>
+                    <div class="community-cards" id="community"></div>
+                </div>
+
+                <!-- Players will be generated here -->
+                <div id="players-container"></div>
+            </div>
+        </div>
+
+        <!-- Hand Strength Indicator -->
+        <div class="hand-strength" id="hand-strength" style="display:none;">
+            Current Hand: <br>
+            <span id="hand-rank" style="font-size:1.3em; color:#fff;">High Card</span>
+        </div>
+
+        <!-- Action Log -->
+        <div class="log" id="game-log">
+            <div style="color:#ffd700; margin-bottom:10px; font-weight:bold;">Table Chat</div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar" id="action-bar">
+            <button class="action-btn btn-fold" onclick="playerAction('fold')">Fold</button>
+            <button class="action-btn btn-check" id="btn-check" onclick="playerAction('check')">Check</button>
+            <button class="action-btn btn-call" id="btn-call" onclick="playerAction('call')">Call $0</button>
+            <div class="raise-controls">
+                <button class="action-btn btn-raise" id="btn-raise" onclick="playerAction('raise')">Raise</button>
+                <input type="range" class="raise-slider" id="raise-slider" min="20" max="1000" step="10" value="40">
+                <span id="raise-amount">$40</span>
+            </div>
+        </div>
+
+        <button class="start-btn" id="start-btn" onclick="startGame()">Join Table ($1000)</button>
+    </div>
+
+    <script>
+        // Game Configuration
+        const SMALL_BLIND = 10;
+        const BIG_BLIND = 20;
+        const STARTING_STACK = 1000;
+        
+        // Card Definitions
+        const suits = ['♠', '♥', '♦', '♣'];
+        const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        const suitColors = { '♠': 'black', '♣': 'black', '♥': 'red', '♦': 'red' };
+        
+        // Hand Rankings
+        const HAND_RANKS = {
+            HIGH_CARD: 1,
+            ONE_PAIR: 2,
+            TWO_PAIR: 3,
+            THREE_KIND: 4,
+            STRAIGHT: 5,
+            FLUSH: 6,
+            FULL_HOUSE: 7,
+            FOUR_KIND: 8,
+            STRAIGHT_FLUSH: 9,
+            ROYAL_FLUSH: 10
+        };
+
+        // Game State
+        let game = {
+            players: [],
+            deck: [],
+            community: [],
+            pot: 0,
+            currentBet: 0,
+            dealerPos: 0,
+            activePlayer: 0,
+            handNumber: 1,
+            phase: 'preflop', // preflop, flop, turn, river, showdown
+            roundBets: 0 // Track if bets were made this round
+        };
+
+        // Bot Personalities
+        const BOT_PERSONALITIES = [
+            { name: "Mike (TAG)", style: "tight", aggression: 0.7 },
+            { name: "Vegas Dave", style: "loose", aggression: 0.8 },
+            { name: "Grandma", style: "tight", aggression: 0.3 },
+            { name: "All-In Andy", style: "loose", aggression: 1.0 },
+            { name: "The Pro", style: "balanced", aggression: 0.6 }
+        ];
+
+        function createDeck() {
+            game.deck = [];
+            for (let suit of suits) {
+                for (let rank of ranks) {
+                    game.deck.push({
+                        suit,
+                        rank,
+                        value: ranks.indexOf(rank) + 2,
+                        color: suitColors[suit]
+                    });
+                }
+            }
+            shuffle();
+        }
+
+        function shuffle() {
+            for (let i = game.deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [game.deck[i], game.deck[j]] = [game.deck[j], game.deck[i]];
+            }
+        }
+
+        function draw() {
+            if (game.deck.length < 10) createDeck();
+            return game.deck.pop();
+        }
+
+        function startGame() {
+            document.getElementById('start-btn').style.display = 'none';
+            document.getElementById('hand-strength').style.display = 'block';
+            
+            // Initialize players (6 max)
+            game.players = [{
+                id: 0,
+                name: "You",
+                type: "human",
+                chips: STARTING_STACK,
+                cards: [],
+                folded: false,
+                allIn: false,
+                bet: 0,
+                position: 0
+            }];
+            
+            // Add 5 bots
+            for (let i = 0; i < 5; i++) {
+                game.players.push({
+                    id: i + 1,
+                    name: BOT_PERSONALITIES[i].name,
+                    type: "bot",
+                    personality: BOT_PERSONALITIES[i],
+                    chips: STARTING_STACK,
+                    cards: [],
+                    folded: false,
+                    allIn: false,
+                    bet: 0,
+                    position: i + 1
+                });
+            }
+            
+            renderTable();
+            startHand();
+        }
+
+        function renderTable() {
+            const container = document.getElementById('players-container');
+            container.innerHTML = '';
+            
+            game.players.forEach((player, index) => {
+                const seat = document.createElement('div');
+                seat.className = `player-seat seat-${index} ${player.folded ? 'folded' : ''} ${player.id === game.activePlayer ? 'active' : ''} ${player.allIn ? 'all-in' : ''}`;
+                
+                const isHuman = player.type === 'human';
+                const cardHTML = player.cards.length > 0 ? `
+                    <div class="cards-small">
+                        ${player.cards.map(card => `
+                            <div class="card-small ${isHuman || game.phase === 'showdown' ? card.color : 'hidden'}">
+                                ${isHuman || game.phase === 'showdown' ? `
+                                    <div class="card-corner">${card.rank}<br>${card.suit}</div>
+                                ` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '';
+                
+                seat.innerHTML = `
+                    <div class="player-box">
+                        <div class="player-name">${player.name}</div>
+                        <div class="player-chips">$${player.chips}</div>
+                        ${cardHTML}
+                        <div class="player-bet">${player.bet > 0 ? '$' + player.bet : ''}</div>
+                    </div>
+                    ${game.dealerPos === index ? '<div class="dealer-button" style="top:-10px; right:-10px;">D</div>' : ''}
+                `;
+                
+                container.appendChild(seat);
+            });
+            
+            document.getElementById('your-stack').textContent = '$' + game.players[0].chips;
+            document.getElementById('pot-size').textContent = game.pot;
+            document.getElementById('hand-num').textContent = '#' + game.handNumber;
+        }
+
+        function startHand() {
+            game.phase = 'preflop';
+            game.pot = 0;
+            game.currentBet = BIG_BLIND;
+            game.community = [];
+            game.roundBets = 0;
+            
+            // Reset players
+            game.players.forEach(p => {
+                p.cards = [];
+                p.folded = false;
+                p.allIn = false;
+                p.bet = 0;
+            });
+            
+            createDeck();
+            
+            // Deal hole cards
+            for (let i = 0; i < 2; i++) {
+                game.players.forEach(p => p.cards.push(draw()));
+            }
+            
+            // Post blinds
+            const sbPos = (game.dealerPos + 1) % game.players.length;
+            const bbPos = (game.dealerPos + 2) % game.players.length;
+            
+            postBlind(sbPos, SMALL_BLIND);
+            postBlind(bbPos, BIG_BLIND);
+            
+            // Start betting left of big blind
+            game.activePlayer = (bbPos + 1) % game.players.length;
+            
+            renderTable();
+            renderCommunity();
+            updateHandStrength();
+            
+            setTimeout(() => nextTurn(), 1000);
+        }
+
+        function postBlind(position, amount) {
+            const player = game.players[position];
+            const actualAmount = Math.min(amount, player.chips);
+            player.chips -= actualAmount;
+            player.bet = actualAmount;
+            game.pot += actualAmount;
+            log(`${player.name} posts ${position === (game.dealerPos + 1) % game.players.length ? 'small' : 'big'} blind $${actualAmount}`);
+        }
+
+        function nextTurn() {
+            // Check if betting round is complete
+            if (isBettingRoundComplete()) {
+                moveToNextPhase();
+                return;
+            }
+            
+            // Skip folded or all-in players
+            if (game.players[game.activePlayer].folded || game.players[game.activePlayer].allIn) {
+                advanceTurn();
+                return;
+            }
+            
+            renderTable();
+            
+            const player = game.players[game.activePlayer];
+            if (player.type === 'human') {
+                showPlayerActions();
+            } else {
+                setTimeout(() => botDecision(player), 1000 + Math.random() * 1000);
+            }
+        }
+
+        function advanceTurn() {
+            game.activePlayer = (game.activePlayer + 1) % game.players.length;
+            nextTurn();
+        }
+
+        function isBettingRoundComplete() {
+            const activePlayers = game.players.filter(p => !p.folded && !p.allIn);
+            if (activePlayers.length <= 1) return true;
+            
+            // All active players must have matched the current bet
+            return activePlayers.every(p => p.bet === game.currentBet) && game.roundBets > 0;
+        }
+
+        function moveToNextPhase() {
+            // Reset bets for next round
+            game.players.forEach(p => {
+                game.pot += p.bet;
+                p.bet = 0;
+            });
+            game.currentBet = 0;
+            game.roundBets = 0;
+            
+            switch(game.phase) {
+                case 'preflop':
+                    game.phase = 'flop';
+                    game.community.push(draw(), draw(), draw());
+                    log("--- FLOP ---");
+                    break;
+                case 'flop':
+                    game.phase = 'turn';
+                    game.community.push(draw());
+                    log("--- TURN ---");
+                    break;
+                case 'turn':
+                    game.phase = 'river';
+                    game.community.push(draw());
+                    log("--- RIVER ---");
+                    break;
+                case 'river':
+                    game.phase = 'showdown';
+                    showdown();
+                    return;
+            }
+            
+            renderCommunity();
+            renderTable();
+            
+            // Start with first active player left of dealer
+            game.activePlayer = (game.dealerPos + 1) % game.players.length;
+            while (game.players[game.activePlayer].folded) {
+                game.activePlayer = (game.activePlayer + 1) % game.players.length;
+            }
+            
+            setTimeout(() => nextTurn(), 1000);
+        }
+
+        function renderCommunity() {
+            const container = document.getElementById('community');
+            container.innerHTML = game.community.map(card => `
+                <div class="card ${card.color}">
+                    <div class="card-corner">${card.rank}<br>${card.suit}</div>
+                    <div class="card-center">${card.suit}</div>
+                </div>
+            `).join('');
+        }
+
+        function showPlayerActions() {
+            const bar = document.getElementById('action-bar');
+            bar.classList.add('visible');
+            
+            const player = game.players[0];
+            const toCall = game.currentBet - player.bet;
+            
+            const btnCheck = document.getElementById('btn-check');
+            const btnCall = document.getElementById('btn-call');
+            const btnRaise = document.getElementById('btn-raise');
+            const slider = document.getElementById('raise-slider');
+            
+            // Configure buttons
+            if (toCall === 0) {
+                btnCheck.style.display = 'inline-block';
+                btnCall.style.display = 'none';
+            } else {
+                btnCheck.style.display = 'none';
+                btnCall.style.display = 'inline-block';
+                btnCall.textContent = `Call $${toCall}`;
+            }
+            
+            // Raise setup
+            const minRaise = Math.max(game.currentBet * 2, BIG_BLIND);
+            const maxRaise = player.chips + player.bet;
+            
+            slider.min = minRaise;
+            slider.max = maxRaise;
+            slider.value = minRaise;
+            slider.step = BIG_BLIND;
+            
+            slider.oninput = () => {
+                document.getElementById('raise-amount').textContent = '$' + slider.value;
+            };
+            
+            document.getElementById('raise-amount').textContent = '$' + minRaise;
+            
+            updateHandStrength();
+        }
+
+        function hidePlayerActions() {
+            document.getElementById('action-bar').classList.remove('visible');
+        }
+
+        function playerAction(action) {
+            const player = game.players[0];
+            const toCall = game.currentBet - player.bet;
+            
+            hidePlayerActions();
+            
+            switch(action) {
+                case 'fold':
+                    player.folded = true;
+                    log("You fold");
+                    break;
+                case 'check':
+                    log("You check");
+                    break;
+                case 'call':
+                    const callAmount = Math.min(toCall, player.chips);
+                    player.chips -= callAmount;
+                    player.bet += callAmount;
+                    if (player.chips === 0) player.allIn = true;
+                    log(`You call $${callAmount}`);
+                    break;
+                case 'raise':
+                    const raiseTo = parseInt(document.getElementById('raise-slider').value);
+                    const totalBet = raiseTo - player.bet;
+                    player.chips -= totalBet;
+                    player.bet = raiseTo;
+                    game.currentBet = raiseTo;
+                    if (player.chips === 0) player.allIn = true;
+                    log(`You raise to $${raiseTo}`);
+                    break;
+            }
+            
+            game.roundBets++;
+            advanceTurn();
+        }
+
+        function botDecision(bot) {
+            const handStrength = evaluateHandStrength(bot);
+            const toCall = game.currentBet - bot.bet;
+            const potOdds = toCall / (game.pot + toCall + 0.001);
+            
+            let action = 'fold';
+            let raiseAmount = 0;
+            
+            // Simple AI based on personality and hand strength
+            const aggression = bot.personality.aggression;
+            const isLoose = bot.personality.style === 'loose';
+            
+            // Hand strength 0-1 (approximate)
+            const strength = handStrength / 10;
+            
+            if (bot.chips === 0) {
+                action = 'call'; // All-in already
+            } else if (toCall === 0) {
+                // Can check
+                if (strength > 0.6 || (isLoose && Math.random() < aggression * 0.3)) {
+                    action = 'raise';
+                    raiseAmount = Math.min(BIG_BLIND * (2 + Math.floor(Math.random() * 3)), bot.chips);
+                } else {
+                    action = 'check';
+                }
+            } else {
+                // Must call, raise, or fold
+                if (strength > 0.7 || (isLoose && strength > 0.4 && Math.random() < aggression)) {
+                    action = 'raise';
+                    raiseAmount = Math.min(game.currentBet * 2 + BIG_BLIND, bot.chips);
+                } else if (strength > 0.3 || potOdds < 0.2 || isLoose) {
+                    if (toCall < bot.chips * 0.2) {
+                        action = 'call';
+                    } else {
+                        action = 'fold';
+                    }
+                } else {
+                    action = 'fold';
+                }
+            }
+            
+            // Execute action
+            switch(action) {
+                case 'fold':
+                    bot.folded = true;
+                    log(`${bot.name} folds`);
+                    break;
+                case 'check':
+                    log(`${bot.name} checks`);
+                    break;
+                case 'call':
+                    const callAmt = Math.min(toCall, bot.chips);
+                    bot.chips -= callAmt;
+                    bot.bet += callAmt;
+                    if (bot.chips === 0) {
+                        bot.allIn = true;
+                        log(`${bot.name} calls $${callAmt} (All-in!)`);
+                    } else {
+                        log(`${bot.name} calls $${callAmt}`);
+                    }
+                    break;
+                case 'raise':
+                    const totalRaise = Math.min(raiseAmount, bot.chips + bot.bet);
+                    const addChips = totalRaise - bot.bet;
+                    bot.chips -= addChips;
+                    bot.bet = totalRaise;
+                    game.currentBet = totalRaise;
+                    if (bot.chips === 0) bot.allIn = true;
+                    log(`${bot.name} raises to $${totalRaise}`);
+                    break;
+            }
+            
+            game.roundBets++;
+            advanceTurn();
+        }
+
+        function evaluateHandStrength(player) {
+            // Combine hole cards with community
+            const allCards = [...player.cards, ...game.community];
+            if (allCards.length < 2) return 0;
+            
+            const eval = evaluateHand(allCards);
+            return eval.rank;
+        }
+
+        function evaluateHand(cards) {
+            if (cards.length < 5) {
+                // Pre-flop evaluation (simplified)
+                const highCard = Math.max(...cards.map(c => c.value));
+                return { rank: highCard / 14 * 2, name: "High Card" }; // Rough approximation
+            }
+            
+            // Full 5+ card evaluation
+            const sorted = [...cards].sort((a, b) => b.value - a.value);
+            const isFlush = cards.some(c => cards.filter(x => x.suit === c.suit).length >= 5);
+            const isStraight = checkStraight(sorted);
+            
+            // Count frequencies
+            const counts = {};
+            sorted.forEach(c => counts[c.value] = (counts[c.value] || 0) + 1);
+            const countValues = Object.values(counts).sort((a,b) => b-a);
+            
+            if (isFlush && isStraight) {
+                return { rank: HAND_RANKS.STRAIGHT_FLUSH, name: "Straight Flush" };
+            }
+            if (countValues[0] === 4) {
+                return { rank: HAND_RANKS.FOUR_KIND, name: "Four of a Kind" };
+            }
+            if (countValues[0] === 3 && countValues[1] >= 2) {
+                return { rank: HAND_RANKS.FULL_HOUSE, name: "Full House" };
+            }
+            if (isFlush) {
+                return { rank: HAND_RANKS.FLUSH, name: "Flush" };
+            }
+            if (isStraight) {
+                return { rank: HAND_RANKS.STRAIGHT, name: "Straight" };
+            }
+            if (countValues[0] === 3) {
+                return { rank: HAND_RANKS.THREE_KIND, name: "Three of a Kind" };
+            }
+            if (countValues[0] === 2 && countValues[1] === 2) {
+                return { rank: HAND_RANKS.TWO_PAIR, name: "Two Pair" };
+            }
+            if (countValues[0] === 2) {
+                return { rank: HAND_RANKS.ONE_PAIR, name: "One Pair" };
+            }
+            
+            return { rank: HAND_RANKS.HIGH_CARD, name: "High Card" };
+        }
+
+        function checkStraight(sorted) {
+            const unique = [...new Set(sorted.map(c => c.value))];
+            if (unique.length < 5) return false;
+            
+            for (let i = 0; i <= unique.length - 5; i++) {
+                if (unique[i] - unique[i+4] === 4) return true;
+            }
+            
+            // Check A-2-3-4-5 straight (Aces low)
+            if (unique.includes(14) && unique.includes(2) && unique.includes(3) && unique.includes(4) && unique.includes(5)) {
+                return true;
+            }
+            
+            return false;
+        }
+
+        function showdown() {
+            log("--- SHOWDOWN ---");
+            
+            const activePlayers = game.players.filter(p => !p.folded);
+            
+            // Evaluate all hands
+            const results = activePlayers.map(player => {
+                const allCards = [...player.cards, ...game.community];
+                const hand = evaluateHand(allCards);
+                return { player, hand };
+            });
+            
+            // Sort by rank
+            results.sort((a, b) => b.hand.rank - a.hand.rank);
+            
+            const winner = results[0];
+            log(`${winner.player.name} wins with ${winner.hand.name}!`);
+            
+            // Award pot
+            winner.player.chips += game.pot;
+            game.pot = 0;
+            
+            renderTable();
+            
+            // Next hand button
+            setTimeout(() => {
+                game.handNumber++;
+                game.dealerPos = (game.dealerPos + 1) % game.players.length;
+                startHand();
+            }, 4000);
+        }
+
+        function updateHandStrength() {
+            if (game.players[0].cards.length === 0) return;
+            const eval = evaluateHand([...game.players[0].cards, ...game.community]);
+            document.getElementById('hand-rank').textContent = eval.name;
+        }
+
+        function log(message) {
+            const logDiv = document.getElementById('game-log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span style="color:#888;">[${new Date().toLocaleTimeString()}]</span> ${message}`;
+            logDiv.insertBefore(entry, logDiv.children[1]);
+            if (logDiv.children.length > 20) logDiv.removeChild(logDiv.lastChild);
+        }
+
+        // Slider update
+        document.getElementById('raise-slider').addEventListener('input', function() {
+            document.getElementById('raise-amount').textContent = '$' + this.value;
+        });
+    </script>
+</body>
+</html>
